@@ -81,10 +81,22 @@ Light on resources, measured on a Windows 11 laptop:
 | Memory | About 20 MB (the CPU helper: under 1 MB) |
 | Disk | 276 KB exe + 217 KB helper; today's totals written once a minute |
 
-## Install
+## Download
 
-Needs Windows 11 (Windows 10 should work but is not tested) and [Rust](https://rustup.rs/) with the MSVC
-toolchain.
+Needs Windows 11 (Windows 10 should work but is not tested). Get the files from
+**[the latest release](https://github.com/turjman/SysBar/releases/latest)**:
+
+| File | For |
+|---|---|
+| `SysBar.exe` | Everything but the CPU temperature. Put it in a folder where it can stay (for example `%LOCALAPPDATA%\Programs\SysBar`), run it, then right-click it and tick "Start with Windows". |
+| `SysBar-<version>-windows-x64.zip` | The same exe plus the CPU temperature helper. Extract it, run `SysBar.exe`, then right-click `install_cpu_sensor.ps1` and choose "Run with PowerShell" (it asks for admin once). |
+
+The exe is not code-signed, so Windows SmartScreen may say "Windows protected your PC": choose
+"More info", then "Run anyway". Each release lists the files' SHA-256 checksums.
+
+## Build from source
+
+Needs [Rust](https://rustup.rs/) with the MSVC toolchain.
 
 ```powershell
 git clone https://github.com/turjman/SysBar.git
@@ -95,7 +107,7 @@ cd SysBar
 This builds a release, copies `SysBar.exe` to `%LOCALAPPDATA%\Programs\SysBar`, starts it and makes
 it start with Windows (the `HKCU\...\Run` key). No admin rights needed. Run it again to update.
 
-### CPU temperature (optional, admin once)
+## CPU temperature (optional, admin once)
 
 Reading the CPU's temperature needs a kernel driver, and PawnIO only lets administrators open it.
 So a small helper, `sysbar_sensor.exe`, runs elevated and hands the reading to SysBar through a
