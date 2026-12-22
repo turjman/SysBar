@@ -1,0 +1,4 @@
+# The C runtime linked in: the exes need no vcruntime DLL, and the elevated helper loads no DLL
+# from a folder a user could write to.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -1,0 +1,6 @@
+# Build output (install_sysbar.ps1 builds outside OneDrive; a plain cargo build lands here)
+/target/
+# The helper staged for install_cpu_sensor.ps1, built from src/bin/
+sensor/sysbar_sensor.exe
+# Run logs of the installers
+*.log
