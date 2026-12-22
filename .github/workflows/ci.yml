@@ -15,7 +15,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build
         run: |
@@ -27,7 +27,7 @@ jobs:
           $warnings = $out | Where-Object { $_ -match '^warning' }
           if ($warnings) { Write-Error "The build gave $(@($warnings).Count) warning line(s): fix them."; exit 1 }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SysBar-${{ github.sha }}
           path: |
