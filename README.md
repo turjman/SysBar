@@ -107,6 +107,20 @@ cd SysBar
 This builds a release, copies `SysBar.exe` to `%LOCALAPPDATA%\Programs\SysBar`, starts it and makes
 it start with Windows (the `HKCU\...\Run` key). No admin rights needed. Run it again to update.
 
+### Making a release
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`). Set the new version in
+`Cargo.toml`, commit and push, then push a tag with the same version:
+
+```powershell
+git tag v2.0.1
+git push origin v2.0.1
+```
+
+The workflow builds on Windows, checks that the tag matches `Cargo.toml`, and publishes the release
+with `SysBar.exe`, the zip and their SHA-256 checksums. Run by hand (Actions, Release, Run
+workflow), it builds the same files as the run's artifacts and publishes nothing.
+
 ## CPU temperature (optional, admin once)
 
 Reading the CPU's temperature needs a kernel driver, and PawnIO only lets administrators open it.

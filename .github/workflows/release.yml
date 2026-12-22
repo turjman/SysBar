@@ -1,0 +1,93 @@
+name: Release
+
+# A tag vX.Y.Z builds SysBar and publishes a GitHub release with SysBar.exe, the zip (the exe, the
+# CPU temperature helper and its installer) and their SHA-256 checksums.
+# Run by hand (Actions, Release, Run workflow) or on a pull request that changes this file, it makes
+# the same files as the run's artifacts and publishes nothing. Other pushes do not run it.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          # A release's tag and the exe's version must agree: bump Cargo.toml before tagging.
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") {
+              Write-Error "The tag $env:GITHUB_REF_NAME does not match Cargo.toml's version ${v}: tag v$v, or bump Cargo.toml first."
+              exit 1
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          rustc --version
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        run: |
+          $v = '${{ steps.version.outputs.version }}'
+          $name = "SysBar-$v-windows-x64"
+          New-Item -ItemType Directory -Force "dist/$name/sensor" | Out-Null
+          Copy-Item target/release/SysBar.exe dist/
+          Copy-Item target/release/SysBar.exe, install_cpu_sensor.ps1, LICENSE, README.md "dist/$name/"
+          Copy-Item target/release/sysbar_sensor.exe, sensor/IntelMSR.bin, sensor/IntelMSR-LICENSE.txt "dist/$name/sensor/"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+          Remove-Item -Recurse "dist/$name"
+          Get-FileHash dist/SysBar.exe, "dist/$name.zip" -Algorithm SHA256 |
+              ForEach-Object { '{0}  {1}' -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } |
+              Set-Content dist/SHA256SUMS.txt -Encoding utf8NoBOM
+          Get-ChildItem dist | Format-Table Name, Length -AutoSize
+          Get-Content dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SysBar-${{ steps.version.outputs.version }}-windows-x64
+          path: dist/*
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = '${{ steps.version.outputs.version }}'
+          $name = "SysBar-$v-windows-x64"
+          $sums = (Get-Content dist/SHA256SUMS.txt -Raw).TrimEnd()
+          $notes = @"
+          ![SysBar on the taskbar](https://raw.githubusercontent.com/${{ github.repository }}/main/docs/images/sysbar-taskbar.png)
+
+          ## Which file
+
+          | File | For |
+          |---|---|
+          | ``SysBar.exe`` | Everything but the CPU temperature. Put it in a folder where it can stay, run it, then right-click it and tick "Start with Windows". No admin rights needed. |
+          | ``$name.zip`` | The same exe plus the CPU temperature helper. Extract it, run ``SysBar.exe``, then right-click ``install_cpu_sensor.ps1`` and choose "Run with PowerShell" (asks for admin once; installs the signed PawnIO driver with winget if needed). |
+
+          To update, exit SysBar (right-click, Exit) and replace the exe. The exe is not code-signed, so Windows SmartScreen may say "Windows protected your PC": choose "More info", then "Run anyway".
+
+          ## SHA-256
+
+          ``````
+          $sums
+          ``````
+
+          Check a download with ``Get-FileHash .\SysBar.exe``.
+
+          "@
+          Set-Content notes.md $notes -Encoding utf8NoBOM
+          gh release create $env:GITHUB_REF_NAME dist/SysBar.exe "dist/$name.zip" dist/SHA256SUMS.txt `
+              --title "SysBar $v" --notes-file notes.md --generate-notes --verify-tag
