@@ -1,5 +1,9 @@
 # SysBar
 
+[![CI](https://github.com/turjman/SysBar/actions/workflows/ci.yml/badge.svg)](https://github.com/turjman/SysBar/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/turjman/SysBar)](https://github.com/turjman/SysBar/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **Your PC's vital signs on the taskbar.** Network speed, CPU / GPU / SSD temperatures and today's
 data use, always in view, in one 276 KB Rust exe that never slows Explorer down.
 

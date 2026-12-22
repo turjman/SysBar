@@ -1,0 +1,36 @@
+name: CI
+
+# Every push to a branch and every pull request: build both programs on Windows, fail on a compiler
+# warning, and keep the exes as the run's artifacts for a week. Tags are built by release.yml.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          rustc --version
+          # Not RUSTFLAGS=-D warnings: it would replace .cargo/config.toml's flags (the static CRT).
+          $out = cmd /c "cargo build --release --locked --color never 2>&1"
+          $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $warnings = $out | Where-Object { $_ -match '^warning' }
+          if ($warnings) { Write-Error "The build gave $(@($warnings).Count) warning line(s): fix them."; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SysBar-${{ github.sha }}
+          path: |
+            target/release/SysBar.exe
+            target/release/sysbar_sensor.exe
+          retention-days: 7
