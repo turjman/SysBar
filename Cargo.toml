@@ -1,6 +1,6 @@
 [package]
 name = "sysbar"
-version = "2.0.0"
+version = "2.0.1"
 license = "MIT"
 edition = "2021"
 description = "Network, CPU, GPU and SSD readings on the Windows taskbar"
