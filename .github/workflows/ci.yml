@@ -1,7 +1,8 @@
 name: CI
 
 # Every push to a branch and every pull request: build both programs on Windows, fail on a compiler
-# warning, and keep the exes as the run's artifacts for a week. Tags are built by release.yml.
+# warning or a Clippy finding, and keep the exes as the run's artifacts for a week. Tags are built by
+# release.yml.
 on:
   push:
     branches: ['**']
@@ -26,6 +27,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $warnings = $out | Where-Object { $_ -match '^warning' }
           if ($warnings) { Write-Error "The build gave $(@($warnings).Count) warning line(s): fix them."; exit 1 }
+
+      - name: Clippy
+        run: |
+          rustup component add clippy
+          # -D warnings goes to Clippy itself (after --), so the static CRT flags stay as they are.
+          cmd /c "cargo clippy --release --locked --all-targets --color never -- -D warnings 2>&1"
+          if ($LASTEXITCODE -ne 0) { Write-Error 'Clippy found something: fix it (cargo clippy --all-targets).'; exit 1 }
 
       - uses: actions/upload-artifact@v7
         with:

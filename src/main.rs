@@ -165,7 +165,7 @@ impl App {
         bi.bmiHeader.biHeight = -h; // top-down
         bi.bmiHeader.biPlanes = 1;
         bi.bmiHeader.biBitCount = 32;
-        bi.bmiHeader.biCompression = BI_RGB as u32;
+        bi.bmiHeader.biCompression = BI_RGB;
         let mut bits: *mut core::ffi::c_void = ptr::null_mut();
         let bmp = CreateDIBSection(mem_dc, &bi, DIB_RGB_COLORS, &mut bits, ptr::null_mut(), 0);
         if bmp.is_null() || bits.is_null() {

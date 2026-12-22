@@ -83,9 +83,9 @@ pub fn run(shared: Arc<Mutex<Readings>>, hwnd: isize) {
     let mut next = Instant::now();
     loop {
         // The slow sources first, outside the lock.
-        let gpu_t = (tick % 2 == 0).then(|| gpu.temperature());
-        let disk_t = (tick % 5 == 0).then(|| disk.temperature());
-        let looks = (tick % 5 == 0)
+        let gpu_t = tick.is_multiple_of(2).then(|| gpu.temperature());
+        let disk_t = tick.is_multiple_of(5).then(|| disk.temperature());
+        let looks = tick.is_multiple_of(5)
             .then(|| (settings::taskbar_light(), settings::explorer_flag("TaskbarAl"), settings::explorer_flag("TaskbarDa")));
         let (down, up, adapters) = net.sample();
         let load = cpu.sample();
@@ -274,7 +274,7 @@ impl NvGpu {
         if self.dev.is_null() {
             // After a wake the driver may need a new start: try again now and then.
             self.fails += 1;
-            if self.fails % 15 != 0 {
+            if !self.fails.is_multiple_of(15) {
                 return -1;
             }
             self.connect();
@@ -335,7 +335,7 @@ impl Disk {
 
     fn temperature(&mut self) -> i32 {
         if self.h == INVALID_HANDLE_VALUE {
-            if self.fails % 12 != 0 {
+            if !self.fails.is_multiple_of(12) {
                 self.fails += 1;
                 return -1;
             }
