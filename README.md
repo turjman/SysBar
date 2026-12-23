@@ -175,6 +175,7 @@ cannot freeze SysBar, and SysBar cannot freeze the taskbar, because it is not pa
 |---|---|
 | `CPU: 12 %` instead of a temperature | The CPU helper is not installed or not running: run `install_cpu_sensor.ps1`. The tooltip gives the reason. |
 | `GPU: --` | No NVIDIA GPU or driver (only NVIDIA is read for now). |
+| `GPU: sleep` | A laptop's NVIDIA card that Windows switched off because nothing uses it. SysBar does not wake it; the temperature comes back when an app uses the card. |
 | `SSD: --` | The Windows disk is not an NVMe SSD (SATA drives are not read). |
 | SysBar is gone | A full-screen app covers its screen: it comes back when that app leaves full screen. If the screen it was dragged to is unplugged, it docks itself at the left of the taskbar. |
 

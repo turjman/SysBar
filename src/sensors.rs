@@ -29,6 +29,9 @@ use crate::settings::{self, wide};
 /// Posted to the window after each round of readings.
 pub const WM_READINGS: u32 = WM_APP + 1;
 
+/// `Readings::gpu_temp` while Windows keeps the card switched off: no temperature to read.
+pub const GPU_ASLEEP: i32 = -2;
+
 #[derive(Clone)]
 pub struct Readings {
     pub up: f64,
@@ -39,7 +42,7 @@ pub struct Readings {
     pub cpu_load: i32,
     pub cpu_temp: i32,
     pub cpu_why: String,
-    pub gpu_temp: i32,
+    pub gpu_temp: i32, // degrees C, -1 when unknown, GPU_ASLEEP while the card is switched off
     pub gpu_name: String,
     pub disk_temp: i32,
     pub adapters: Vec<String>,
@@ -285,7 +288,9 @@ impl NvGpu {
         let mut t = 0u32;
         if unsafe { temp(self.dev, 0 /* NVML_TEMPERATURE_GPU */, &mut t) } == 0 {
             self.fails = 0;
-            return t as i32;
+            // A laptop's card that Windows has switched off (nothing uses it) answers "success,
+            // 0 °C": say it sleeps rather than show a false 0, and do not wake it to ask.
+            return if t == 0 { GPU_ASLEEP } else { t as i32 };
         }
         self.fails += 1;
         if self.fails >= 3 {

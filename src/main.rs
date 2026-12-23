@@ -33,7 +33,7 @@ use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, SetProcessDpiAwarenessConte
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use sensors::{Readings, WM_READINGS};
+use sensors::{Readings, GPU_ASLEEP, WM_READINGS};
 use settings::{wide, KEY, RUN_KEY};
 
 const WM_RELAYOUT: u32 = WM_APP + 2;
@@ -107,9 +107,10 @@ impl App {
         } else {
             format!("{} %", r.cpu_load)
         };
+        let gpu = if r.gpu_temp == GPU_ASLEEP { "sleep".to_string() } else { deg(r.gpu_temp) };
         [
             [format!("↑: {}/s", bytes_text(r.up)), format!("↓: {}/s", bytes_text(r.down))],
-            [format!("CPU: {cpu}"), format!("GPU: {}", deg(r.gpu_temp))],
+            [format!("CPU: {cpu}"), format!("GPU: {gpu}")],
             [format!("SSD: {}", deg(r.disk_temp)), format!("Total traffic: {}", bytes_text((r.today_in + r.today_out) as f64))],
         ]
     }
@@ -137,7 +138,7 @@ impl App {
         self.gap = width("M");
         self.col_w = [
             widest("↓: 999.9 KB/s", "↓: 999.9 MB/s"),
-            widest("CPU: 100 %", "GPU: 100 °C"),
+            widest("CPU: 100 %", "GPU: 100 °C").max(width("GPU: sleep")),
             widest("SSD: 100 °C", "Total traffic: 999.9 MB"),
         ];
         let mut tm: TEXTMETRICW = mem::zeroed();
@@ -253,7 +254,13 @@ impl App {
             bytes_text(r.today_out as f64),
             if r.adapters.is_empty() { "none connected".to_string() } else { r.adapters.join(", ") },
             cpu,
-            if r.gpu_name.is_empty() { "no NVIDIA reading" } else { &r.gpu_name },
+            if r.gpu_name.is_empty() {
+                "no NVIDIA reading".to_string()
+            } else if r.gpu_temp == GPU_ASLEEP {
+                format!("{} (switched off while nothing uses it)", r.gpu_name)
+            } else {
+                r.gpu_name.clone()
+            },
         );
         let w = wide(&text);
         if w != self.tip_text {
